@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ご褒美タイマー</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            background-color: #ffeff5; /* 可愛いピンク背景 */
+            color: #d63384;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 { font-size: 24px; margin-bottom: 20px; }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(255, 105, 180, 0.3);
+            width: 90%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        select, button {
+            font-size: 18px;
+            padding: 10px;
+            margin: 10px 0;
+            width: 100%;
+            border-radius: 10px;
+            border: 2px solid #ffb6c1;
+        }
+        button {
+            background-color: #ff69b4;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        button:active { transform: scale(0.98); }
+        button.stop { background-color: #aaa; }
+        #status {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 20px;
+            height: 30px;
+        }
+        #countdown {
+            font-size: 40px;
+            margin: 10px 0;
+            color: #ff69b4;
+        }
+        .note { font-size: 12px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💕 指示待ちタイマー 💕</h1>
+    
+    <label>間隔を選んでね</label>
+    <select id="intervalSelect">
+        <option value="5">5分</option>
+        <option value="10">10分</option>
+        <option value="20">20分</option>
+        <option value="30">30分</option>
+        <option value="60">1時間</option>
+    </select>
+
+    <div id="countdown">00:00</div>
+    <div id="status">停止中</div>
+
+    <button id="startBtn" onclick="startTimer()">スタート！</button>
+    <button id="stopBtn" class="stop" onclick="stopTimer()" disabled>ストップ</button>
+
+    <!-- 音声ファイルプレイヤー (非表示) -->
+    <!-- voice.mp3がない場合、ブラウザの合成音声を使います -->
+    <audio id="audioPlayer" src="voice.mp3" preload="auto"></audio>
+    
+    <p class="note">※スマホの場合、画面を消すと止まることがあります。<br>画面を表示したままにしてね。</p>
+</div>
+
+<script>
+    let timerInterval;
+    let targetTime;
+    let isRunning = false;
+    const audioPlayer = document.getElementById('audioPlayer');
+    const statusText = document.getElementById('status');
+    const countdownText = document.getElementById('countdown');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const intervalSelect = document.getElementById('intervalSelect');
+
+    // ブラウザ標準音声（フォールバック用）
+    function speakBrowserVoice() {
+        const text = "3回回って、ワンと鳴きなさい！";
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = "ja-JP";
+        uttr.pitch = 1.5; // 声を高くする
+        uttr.rate = 1.1;  // 少し早口
+        speechSynthesis.speak(uttr);
+    }
+
+    function playVoice() {
+        // mp3ファイルがあれば再生、エラーが出たら標準音声
+        audioPlayer.play().catch(e => {
+            console.log("MP3再生失敗（ファイルがない等の理由）。標準音声を使います。");
+            speakBrowserVoice();
+        });
+    }
+
+    function startTimer() {
+        if (isRunning) return;
+
+        // ユーザー操作でオーディオコンテキストを許可させるため一度空再生
+        audioPlayer.load(); 
+        
+        const minutes = parseInt(intervalSelect.value);
+        const milliseconds = minutes * 60 * 1000;
+        
+        // 最初のセット
+        setNextTarget(milliseconds);
+
+        isRunning = true;
+        statusText.innerText = "監視中...";
+        startBtn.disabled = true;
+        startBtn.style.backgroundColor = "#ccc";
+        stopBtn.disabled = false;
+        stopBtn.style.backgroundColor = "#888"; // グレーアウト解除
+
+        timerInterval = setInterval(() => {
+            const now = new Date().getTime();
+            const distance = targetTime - now;
+
+            // カウントダウン表示更新
+            const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((distance % (1000 * 60)) / 1000);
+            countdownText.innerText = 
+                (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+
+            // 時間が来たら実行
+            if (distance < 0) {
+                playVoice(); // ★ここでボイス再生！
+                setNextTarget(milliseconds); // 次のタイマーセット
+            }
+        }, 1000);
+    }
+
+    function setNextTarget(ms) {
+        targetTime = new Date().getTime() + ms;
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        statusText.innerText = "停止中";
+        countdownText.innerText = "00:00";
+        startBtn.disabled = false;
+        startBtn.style.backgroundColor = "#ff69b4";
+        stopBtn.disabled = true;
+        stopBtn.style.backgroundColor = "#aaa";
+    }
+</script>
+
+</body>
+</html>
